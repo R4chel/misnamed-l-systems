@@ -2,6 +2,7 @@ import vsketch
 from shapely.geometry import Point, LineString
 from shapely import affinity
 import math
+from itertools import pairwise
 
 
 def pt_distance(p1, p2):
@@ -43,17 +44,32 @@ class HilbertSketch(vsketch.SketchClass):
     margin = vsketch.Param(0.1, decimals=3, unit="in")
     pen_width = vsketch.Param(0.7, decimals=3, min_value=1e-10, unit="mm")
     num_layers = vsketch.Param(1)
+    depth = vsketch.Param(5)
     # radius = vsketch.Param(1.0, decimals=3, unit="in")
 
     def random_point(self, vsk: vsketch.Vsketch):
         return Point(vsk.random(0, self.width), vsk.random(0, self.height))
 
-    def base(self, vsk, p1, p2):
+    def rec(self, vsk, p1, p2, iter):
         v = scale(diff(p1, p2), 1 / 3)
         a = add([p1, v])
+        series1 = [a] if iter <= 0 else self.rec(vsk, p1, a, iter - 1)
         b = add([a, scale(v, 0.5), scale(ccw(v), 0.5 * math.sqrt(3))])
+        series2 = [b] if iter <= 0 else self.rec(vsk, a, b, iter - 1)
         c = add([a, v])
-        return [p1, a, b, c, p2]
+        series3 = [c] if iter <= 0 else self.rec(vsk, b, c, iter - 1)
+        series4 = [c] if iter <= 0 else self.rec(vsk, c, p2, iter - 1)
+        return [p1] + series1 + series2 + series3 + series4
+
+    # def base(self, vsk, p1, p2):
+    #     v = scale(diff(p1, p2), 1 / 3)
+    #     a = add([p1, v])
+    #     b = add([a, scale(v, 0.5), scale(ccw(v), 0.5 * math.sqrt(3))])
+    #     c = add([a, v])
+    #     return [p1, a, b, c, p2]
+
+    # def iter(self, l):
+    #    fo
 
     # def base(self, vsk, pt1, pt2):
     #     l = LineString([pt1, pt2])
@@ -79,11 +95,9 @@ class HilbertSketch(vsketch.SketchClass):
         layers = [1 + i for i in range(self.num_layers)]
         shapes = []
 
-        init = self.base(
-            vsk,
-            Point(self.width * 0.33, self.height * 0.5),
-            Point(self.width * 0.66, self.height * 0.5),
-        )
+        p1 = Point(self.width * 0.2, self.height * 0.5)
+        p2 = Point(self.width * 0.8, self.height * 0.5)
+        init = self.rec(vsk, p1, p2, self.depth) + [p2]
 
         shapes.append(LineString(init))
 
