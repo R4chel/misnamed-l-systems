@@ -45,6 +45,8 @@ class HilbertSketch(vsketch.SketchClass):
     pen_width = vsketch.Param(0.7, decimals=3, min_value=1e-10, unit="mm")
     num_layers = vsketch.Param(1)
     depth = vsketch.Param(5)
+    height_factor = vsketch.Param(0.8, min_value=0.000001, max_value=1)
+    fixed_dist = vsketch.Param(0.5, unit="in")
     # radius = vsketch.Param(1.0, decimals=3, unit="in")
 
     def random_point(self, vsk: vsketch.Vsketch):
@@ -61,32 +63,8 @@ class HilbertSketch(vsketch.SketchClass):
         series4 = [c] if iter <= 0 else self.rec(vsk, c, p2, iter - 1)
         return [p1] + series1 + series2 + series3 + series4
 
-    # def base(self, vsk, p1, p2):
-    #     v = scale(diff(p1, p2), 1 / 3)
-    #     a = add([p1, v])
-    #     b = add([a, scale(v, 0.5), scale(ccw(v), 0.5 * math.sqrt(3))])
-    #     c = add([a, v])
-    #     return [p1, a, b, c, p2]
-
-    # def iter(self, l):
-    #    fo
-
-    # def base(self, vsk, pt1, pt2):
-    #     l = LineString([pt1, pt2])
-    #     a = l.interpolate(1 / 3, True)
-    #     m = l.interpolate(0.5, True)
-    #     c = l.interpolate(2 / 3, True)
-
-    #     if self.debug:
-    #         vsk.geometry(pt1.buffer(3))
-    #         vsk.geometry(a.buffer(3))
-    #         vsk.geometry(m.buffer(3))
-    #         vsk.geometry(c.buffer(3))
-    #         vsk.geometry(pt2.buffer(3))
-    #     return [pt1, a, m, c, pt2]
-
     def draw(self, vsk: vsketch.Vsketch) -> None:
-        vsk.size(f"{self.height}x{self.width}", landscape=True, center=False)
+        vsk.size(f"{self.height}x{self.width}", landscape=True, center=True)
         self.width = self.width - 2 * self.margin
         self.height = self.height - 2 * self.margin
         vsk.translate(self.margin, self.margin)
@@ -95,11 +73,12 @@ class HilbertSketch(vsketch.SketchClass):
         layers = [1 + i for i in range(self.num_layers)]
         shapes = []
 
-        p1 = Point(self.width * 0.2, self.height * 0.5)
-        p2 = Point(self.width * 0.8, self.height * 0.5)
-        init = self.rec(vsk, p1, p2, self.depth) + [p2]
-
-        shapes.append(LineString(init))
+        for h in range(self.depth):
+            height = (h + 0.5) * (self.height * self.height_factor) / (self.depth + 1)
+            p1 = Point(0, height)
+            p2 = Point(self.width, height)
+            init = self.rec(vsk, p1, p2, h) + [p2]
+            shapes.append(LineString(init))
 
         for shape in shapes:
             layer = layers[int(vsk.random(0, 1) * len(layers))]
