@@ -80,15 +80,10 @@ class HilbertSketch(vsketch.SketchClass):
             init = self.rec(vsk, p1, p2, h) + [p2]
             shapes.append(LineString(init))
 
-        for shape in shapes:
-            layer = layers[int(vsk.random(0, 1) * len(layers))]
+        for i, shape in enumerate(shapes):
+            layer = layers[i % len(layers)]
             vsk.stroke(layer)
             vsk.geometry(shape)
-        # implement your sketch here
-        # layer = layers[int(vsk.random(0, len(layers)))]
-        # vsk.stroke(layer)
-        # vsk.fill(layer)
-        # vsk.circle(0, 0, self.radius, mode="radius")
 
     def finalize(self, vsk: vsketch.Vsketch) -> None:
         vsk.vpype("linemerge linesimplify reloop linesort")
